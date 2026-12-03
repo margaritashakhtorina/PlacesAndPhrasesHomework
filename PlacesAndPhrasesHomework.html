@@ -1,0 +1,113 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Places and Phrases Homework</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap">
+<style>
+/* Layout: one column, two tasks; tap only, minimal text */
+:root{--bg:#fbf0cd;--card:#fffaea;--ink:#5c4733;--line:#c9b48c;--sun:#ffe07a;--leaf:#4f7a20;--ok:#dcefbf;--no:#f7c9b8;color-scheme:light}
+body{background:var(--bg);color:var(--ink);font:18px/1.35 Fredoka,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h2{margin:24px 0 12px;font-size:1.6rem}
+button{font:inherit;color:inherit;background:var(--card);border:3px solid var(--line);border-radius:14px;padding:10px 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+button.sel{background:var(--sun);border-color:var(--ink)}
+button.ok{background:var(--ok);border-color:var(--leaf);cursor:default}
+button.no{background:var(--no)}
+.words{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pic{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:112px;padding:8px 4px}
+.pic span{font-size:2.6rem}
+.pic small{font-size:1rem;min-height:1.35em}
+.q{background:var(--sun);border-radius:18px 18px 18px 4px;padding:14px 18px;font-size:1.3rem;width:fit-content;max-width:100%;box-sizing:border-box}
+.answers{display:grid;gap:8px;margin-top:14px;justify-items:end}
+.count{margin:0 0 8px}
+.end{font-size:2rem;text-align:center;margin:12px 0}
+#again{display:block;margin:28px auto 0;font-size:1.5rem}
+</style>
+<main>
+  <section>
+    <h2>Task 1 👆</h2>
+    <div class="words" id="words"></div>
+    <div class="pics" id="pics"></div>
+    <div class="end" id="end1" aria-live="polite"></div>
+  </section>
+  <section>
+    <h2>Task 2 💬</h2>
+    <p class="count" id="count"></p>
+    <div id="talk" aria-live="polite"></div>
+  </section>
+  <button id="again" aria-label="Start again">↻</button>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text || ''; return e; };
+const flash = b => { b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 600); };
+
+const places = [['airport','✈️'],['sandwich bar','🥪'],['hotel','🛎️'],['museum','🏛️'],['taxi','🚕'],['language school','🏫💬']];
+
+// [line, correct reply, wrong reply, wrong reply]
+const talk = [
+  ['Hello, what’s your name?','I’m Jack.','It’s Thursday.','Goodbye.'],
+  ['Nice to meet you.','Nice to meet you, too.','It’s 07157924863.','It’s Thursday.'],
+  ['How are you?','Fine, thanks. And you?','My name’s Jack.','It’s Thursday.'],
+  ['And you?','I’m very well, thank you.','This is Jack.','It’s 07157924863.'],
+  ['What’s your phone number?','It’s 07157924863.','It’s Thursday.','I’m very well, thank you.'],
+  ['What day is it today?','It’s Thursday.','It’s 07157924863.','My name’s Jack.'],
+  ['See you on Friday. Bye.','Yes, see you on Friday. Goodbye.','Nice to meet you, too.','Fine, thanks. And you?']
+];
+
+let picked, found, step;
+
+function task1() {
+  picked = null; found = 0;
+  $('words').replaceChildren(); $('pics').replaceChildren(); $('end1').textContent = '';
+  mix(places).forEach(([word]) => {
+    const b = make('button', '', word);
+    b.onclick = () => { [...$('words').children].forEach(x => x.classList.remove('sel')); b.classList.add('sel'); picked = b; };
+    $('words').append(b);
+  });
+  mix(places).forEach(([word, icon], i) => {
+    const b = make('button', 'pic'), label = make('small', '');
+    b.setAttribute('aria-label', 'Picture ' + (i + 1) + ' ' + icon);
+    b.append(make('span', '', icon), label);
+    b.onclick = () => {
+      if (!picked || b.disabled) return;
+      if (picked.textContent !== word) return flash(b);
+      label.textContent = word; b.classList.add('ok'); b.disabled = true;
+      picked.remove(); picked = null;
+      if (++found === places.length) $('end1').textContent = '🌟🌟🌟';
+    };
+    $('pics').append(b);
+  });
+}
+
+function task2() {
+  const box = $('talk');
+  box.replaceChildren();
+  if (step === talk.length) { $('count').textContent = ''; box.append(make('div', 'end', '🌟🌟🌟')); return; }
+  const [line, right, ...wrong] = talk[step];
+  $('count').textContent = (step + 1) + ' / ' + talk.length;
+  const answers = make('div', 'answers');
+  let done = false;
+  mix([right, ...wrong]).forEach(text => {
+    const b = make('button', '', text);
+    b.onclick = () => {
+      if (done) return;
+      if (text !== right) return flash(b);
+      done = true; b.classList.add('ok');
+      const mine = step;
+      setTimeout(() => { if (step === mine) { step++; task2(); } }, 900);
+    };
+    answers.append(b);
+  });
+  box.append(make('div', 'q', line), answers);
+}
+
+function start() { task1(); step = -1; step = 0; task2(); }
+$('again').onclick = start;
+start();
+</script>
+
+</body></html>
